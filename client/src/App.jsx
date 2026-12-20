@@ -4,6 +4,66 @@ import './App.css'
 
 const API_URL = 'http://localhost:5000/api/tasks'
 
+function TaskList({ loading, visibleTasks, toggleTask, isOverdue, editTask, deleteTask }) {
+  return (
+    <div className="task-list">
+      {loading ? (
+        <p className="empty">Loading tasks...</p>
+      ) : visibleTasks.length === 0 ? (
+        <p className="empty">No tasks found. Add a new task!</p>
+      ) : (
+        visibleTasks.map(task => (
+          <div className="task-item" key={task._id}>
+            <div className="task-main">
+              <input
+                type="checkbox"
+                checked={task.done}
+                onChange={() => toggleTask(task)}
+              />
+
+              <div className="task-info">
+                <h3 className={task.done ? 'task-done' : ''}>
+                  {task.title}
+                </h3>
+
+                {task.description && <p>{task.description}</p>}
+
+                <small>
+                  Due: {task.dueDate
+                    ? new Date(task.dueDate).toLocaleDateString()
+                    : 'Not set'}
+                </small>
+              </div>
+            </div>
+
+            <div className="task-actions">
+              <span className={`priority ${task.priority.toLowerCase()}`}>
+                {task.priority}
+              </span>
+
+              {isOverdue(task) && (
+                <span className="overdue">Overdue</span>
+              )}
+
+              <button className="edit-btn" onClick={() => editTask(task)}>
+                Edit
+              </button>
+
+              <button
+                className="delete-btn"
+                onClick={() => deleteTask(task._id)}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
+
 function App() {
   const [tasks, setTasks] = useState([])
   const [page, setPage] = useState('Dashboard')
@@ -22,27 +82,37 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Load tasks from MongoDB
-  const fetchTasks = async () => {
-    try {
-      setError('')
-      const response = await fetch(API_URL)
-
-      if (!response.ok) {
-        throw new Error('Unable to load tasks')
-      }
-
-      const data = await response.json()
-      setTasks(data)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
+    let cancelled = false
+
+    const fetchTasks = async () => {
+      try {
+        const response = await fetch(API_URL)
+
+        if (!response.ok) {
+          throw new Error('Unable to load tasks')
+        }
+
+        const data = await response.json()
+        if (!cancelled) {
+          setTasks(data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
     fetchTasks()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // Save theme preference
@@ -203,62 +273,7 @@ function App() {
       return new Date(b.createdAt) - new Date(a.createdAt)
     })
 
-  const TaskList = () => (
-    <div className="task-list">
-      {loading ? (
-        <p className="empty">Loading tasks...</p>
-      ) : visibleTasks.length === 0 ? (
-        <p className="empty">No tasks found. Add a new task!</p>
-      ) : (
-        visibleTasks.map(task => (
-          <div className="task-item" key={task._id}>
-            <div className="task-main">
-              <input
-                type="checkbox"
-                checked={task.done}
-                onChange={() => toggleTask(task)}
-              />
-
-              <div className="task-info">
-                <h3 className={task.done ? 'task-done' : ''}>
-                  {task.title}
-                </h3>
-                {task.description && (
-                  <p>{task.description}</p>
-                )}
-                <small>
-                  Due: {task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString()
-                    : 'Not set'}
-                </small>
-              </div>
-            </div>
-
-            <div className="task-actions">
-              <span className={`priority ${task.priority.toLowerCase()}`}>
-                {task.priority}
-              </span>
-
-              {isOverdue(task) && (
-                <span className="overdue">Overdue</span>
-              )}
-
-              <button className="edit-btn" onClick={() => editTask(task)}>
-                Edit
-              </button>
-
-              <button
-                className="delete-btn"
-                onClick={() => deleteTask(task._id)}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  )
+  
 
   return (
     <div className={`app ${theme}`}>
@@ -355,7 +370,14 @@ function App() {
                 </button>
               </div>
 
-              <TaskList />
+              <TaskList
+  loading={loading}
+  visibleTasks={visibleTasks}
+  toggleTask={toggleTask}
+  isOverdue={isOverdue}
+  editTask={editTask}
+  deleteTask={deleteTask}
+/>
             </section>
           </>
         )}
