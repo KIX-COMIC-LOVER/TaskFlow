@@ -45,3 +45,20 @@ TaskFlow is a MERN stack task management application that helps users create, ma
 - POST /api/tasks – Create a task
 - PATCH /api/tasks/:id – Update a task
 - DELETE /api/tasks/:id – Delete a task
+
+## Screenshots
+
+### Dashboard
+![TaskFlow Dashboard](todoss/dashboard.png)
+
+### My Tasks
+![My Tasks](todoss/my-tasks.png)
+
+### Add Task
+![Add Task](todoss/add-task.png)
+
+### Dark Mode
+![Dark Mode](todoss/dark-mode.png)
+
+### Light Mode
+![Light Mode](todoss/light-mode.png)
